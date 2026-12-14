@@ -6,7 +6,10 @@ use Raml\SecurityScheme\SecuritySettingsInterface;
 
 class OAuth2SecuritySettings implements SecuritySettingsInterface
 {
-    const TYPE = 'OAuth 2.0';
+    /**
+     * @var string
+     */
+    public const TYPE = 'OAuth 2.0';
 
     // --
 
@@ -45,7 +48,6 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
     /**
      * Flesh out the settings
      *
-     * @param array                     $data
      * @param SecuritySettingsInterface $sourceSettings
      *
      * @throws \Exception
@@ -59,7 +61,7 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
         }
 
         $settings = $sourceSettings ? clone $sourceSettings : new static();
-        assert($settings instanceof self);
+        \assert($settings instanceof self);
 
         if (isset($data['authorizationUri'])) {
             $settings->setAuthorizationUri($data['authorizationUri']);
@@ -101,7 +103,7 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
      *
      * @param string $authorizationUri
      */
-    public function setAuthorizationUri($authorizationUri)
+    public function setAuthorizationUri($authorizationUri): void
     {
         $this->authorizationUri = $authorizationUri;
     }
@@ -123,7 +125,7 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
      *
      * @param string $accessTokenUri
      */
-    public function setAccessTokenUri($accessTokenUri)
+    public function setAccessTokenUri($accessTokenUri): void
     {
         $this->accessTokenUri = $accessTokenUri;
     }
@@ -145,7 +147,7 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
      *
      * @param string $authorizationGrant
      */
-    public function addAuthorizationGrants($authorizationGrant)
+    public function addAuthorizationGrants($authorizationGrant): void
     {
         $this->authorizationGrants[] = $authorizationGrant;
     }
@@ -167,7 +169,7 @@ class OAuth2SecuritySettings implements SecuritySettingsInterface
      *
      * @param string $scope
      */
-    public function addScope($scope)
+    public function addScope($scope): void
     {
         $this->scopes[] = $scope;
     }

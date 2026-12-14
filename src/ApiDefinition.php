@@ -2,19 +2,18 @@
 
 namespace Raml;
 
-use Raml\RouteFormatter\RouteFormatterInterface;
-use Raml\RouteFormatter\NoRouteFormatter;
-use Raml\Schema\SchemaDefinitionInterface;
-use Raml\RouteFormatter\BasicRoute;
-use Raml\Exception\InvalidKeyException;
-use Raml\Exception\BadParameter\ResourceNotFoundException;
-use Raml\Exception\BadParameter\InvalidSchemaDefinitionException;
 use Raml\Exception\BadParameter\InvalidProtocolException;
+use Raml\Exception\BadParameter\InvalidSchemaDefinitionException;
+use Raml\Exception\BadParameter\ResourceNotFoundException;
 use Raml\Exception\MutuallyExclusiveElementsException;
-use Raml\Utility\StringTransformer;
-use Raml\Types\UnionType;
+use Raml\RouteFormatter\BasicRoute;
+use Raml\RouteFormatter\NoRouteFormatter;
+use Raml\RouteFormatter\RouteFormatterInterface;
+use Raml\Schema\SchemaDefinitionInterface;
 use Raml\Types\ArrayType;
 use Raml\Types\LazyProxyType;
+use Raml\Types\UnionType;
+use Raml\Utility\StringTransformer;
 
 /**
  * The API Definition
@@ -23,8 +22,15 @@ use Raml\Types\LazyProxyType;
  */
 class ApiDefinition implements ArrayInstantiationInterface
 {
-    /* public */ const PROTOCOL_HTTP = 'HTTP';
-    /* public */ const PROTOCOL_HTTPS = 'HTTPS';
+    /**
+     * @var string
+     */
+    public const PROTOCOL_HTTP = 'HTTP';
+
+    /**
+     * @var string
+     */
+    public const PROTOCOL_HTTPS = 'HTTPS';
 
     /**
      * The API Title (required)
@@ -159,8 +165,6 @@ class ApiDefinition implements ArrayInstantiationInterface
      */
     private $traits;
 
-    // ---
-
     /**
      * Create a new API Definition
      *
@@ -182,7 +186,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      * Create a new API Definition from an array
      *
      * @param string $title
-     * @param array  $data
+     * @param array $data
      * [
      *  title:              string
      *  version:            ?string
@@ -295,7 +299,7 @@ class ApiDefinition implements ArrayInstantiationInterface
 
         foreach ($data as $resourceName => $resource) {
             // check if actually a resource
-            if (strpos($resourceName, '/') === 0) {
+            if (\mb_strpos($resourceName, '/') === 0) {
                 $apiDefinition->addResource(
                     Resource::createFromArray(
                         $apiDefinition->getUrlPrefix() . $resourceName,
@@ -313,23 +317,23 @@ class ApiDefinition implements ArrayInstantiationInterface
      * Get a resource by a uri
      *
      * @param string $uri
-     *
-     * @throws InvalidKeyException
-     *
      * @return Resource
+     *
+     * @throws ResourceNotFoundException
      */
     public function getResourceByUri($uri)
     {
         // get rid of everything after the ?
-        $uri = strtok($uri, '?');
+        $uri = \strtok($uri, '?');
 
         $resources = $this->getResourcesAsArray($this->resources);
         foreach ($resources as $resource) {
+            \assert($resource instanceof Resource);
             if ($resource->matchesUri($uri)) {
                 return $resource;
             }
         }
-        // we never returned so throw exception
+
         throw new ResourceNotFoundException($uri);
     }
 
@@ -337,15 +341,14 @@ class ApiDefinition implements ArrayInstantiationInterface
      * Get a resource by a path
      *
      * @param string $path
-     *
-     * @throws InvalidKeyException
-     *
      * @return Resource
+     *
+     * @throws ResourceNotFoundException
      */
     public function getResourceByPath($path)
     {
         // get rid of everything after the ?
-        $path = strtok($path, '?');
+        $path = \strtok($path, '?');
 
         $resources = $this->getResourcesAsArray($this->resources);
         foreach ($resources as $resource) {
@@ -365,12 +368,11 @@ class ApiDefinition implements ArrayInstantiationInterface
      * GET /songs/{songId} => [/songs/{songId}, GET, Raml\Method]
      *
      * @param RouteFormatterInterface $formatter
-     *
      * @return RouteFormatterInterface
      */
     public function getResourcesAsUri(RouteFormatterInterface $formatter = null)
     {
-        if (!$formatter) {
+        if ($formatter === null) {
             $formatter = new NoRouteFormatter();
         }
 
@@ -381,7 +383,6 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * @param Resource[] $resources
-     *
      * @return Resource[]
      */
     private function getResourcesAsArray($resources)
@@ -392,7 +393,7 @@ class ApiDefinition implements ArrayInstantiationInterface
         foreach ($resources as $resource) {
             $resourceMap[$resource->getUri()] = $resource;
 
-            $resourceMap = array_merge_recursive($resourceMap, $this->getResourcesAsArray($resource->getResources()));
+            $resourceMap = \array_merge_recursive($resourceMap, $this->getResourcesAsArray($resource->getResources()));
         }
 
         return $resourceMap;
@@ -419,15 +420,15 @@ class ApiDefinition implements ArrayInstantiationInterface
      */
     public function getBaseUri()
     {
-        return ($this->version) ? str_replace('{version}', $this->version, $this->baseUri) : $this->baseUri;
+        return ($this->version) ? \str_replace('{version}', $this->version, $this->baseUri) : $this->baseUri;
     }
 
-    public function setBaseUri($baseUrl)
+    public function setBaseUri($baseUrl): void
     {
         $this->baseUri = $baseUrl;
 
         if (!$this->protocols) {
-            $protocol = strtoupper(parse_url($this->baseUri, PHP_URL_SCHEME));
+            $protocol = \mb_strtoupper(\parse_url($this->baseUri, PHP_URL_SCHEME));
             if (!empty($protocol)) {
                 $this->protocols = [$protocol];
             }
@@ -446,10 +447,8 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add a new base uri parameter
-     *
-     * @param NamedParameter $namedParameter
      */
-    public function addBaseUriParameter(NamedParameter $namedParameter)
+    public function addBaseUriParameter(NamedParameter $namedParameter): void
     {
         $this->baseUriParameters[$namedParameter->getKey()] = $namedParameter;
     }
@@ -467,7 +466,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      */
     public function supportsHttp()
     {
-        return in_array(self::PROTOCOL_HTTP, $this->protocols, true);
+        return \in_array(self::PROTOCOL_HTTP, $this->protocols, true);
     }
 
     /**
@@ -475,7 +474,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      */
     public function supportsHttps()
     {
-        return in_array(self::PROTOCOL_HTTPS, $this->protocols, true);
+        return \in_array(self::PROTOCOL_HTTPS, $this->protocols, true);
     }
 
     /**
@@ -490,13 +489,13 @@ class ApiDefinition implements ArrayInstantiationInterface
      * @param string $protocol
      * @throws \InvalidArgumentException
      */
-    private function addProtocol($protocol)
+    private function addProtocol($protocol): void
     {
-        if (!in_array($protocol, [self::PROTOCOL_HTTP, self::PROTOCOL_HTTPS], true)) {
-            throw new InvalidProtocolException(sprintf('"%s" is not a valid protocol', $protocol));
+        if (!\in_array($protocol, [self::PROTOCOL_HTTP, self::PROTOCOL_HTTPS], true)) {
+            throw new InvalidProtocolException(\sprintf('"%s" is not a valid protocol', $protocol));
         }
 
-        if (!in_array($protocol, $this->protocols, true)) {
+        if (!\in_array($protocol, $this->protocols, true)) {
             $this->protocols[] = $protocol;
         }
     }
@@ -516,9 +515,9 @@ class ApiDefinition implements ArrayInstantiationInterface
      *
      * @param string $defaultMediaType
      */
-    public function setDefaultMediaType($defaultMediaType)
+    public function setDefaultMediaType($defaultMediaType): void
     {
-        if (!in_array($defaultMediaType, $this->defaultMediaTypes, true)) {
+        if (!\in_array($defaultMediaType, $this->defaultMediaTypes, true)) {
             return;
         }
         $this->defaultMediaTypes[] = $defaultMediaType;
@@ -540,7 +539,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      * @param string $collectionName
      * @param array  $schemas
      */
-    public function addSchemaCollection($collectionName, $schemas)
+    public function addSchemaCollection($collectionName, $schemas): void
     {
         $this->schemaCollections[$collectionName] = [];
 
@@ -552,22 +551,20 @@ class ApiDefinition implements ArrayInstantiationInterface
     /**
      * Add a new schema to a collection
      *
-     * @param string                            $collectionName
-     * @param string                            $schemaName
-     * @param string|SchemaDefinitionInterface  $schema
+     * @param string $collectionName
+     * @param string $schemaName
+     * @param string|SchemaDefinitionInterface $schema
      *
      * @throws InvalidSchemaDefinitionException
      */
-    private function addSchema($collectionName, $schemaName, $schema)
+    private function addSchema($collectionName, $schemaName, $schema): void
     {
-        if (!is_string($schema) && !$schema instanceof SchemaDefinitionInterface) {
+        if (!\is_string($schema) && !$schema instanceof SchemaDefinitionInterface) {
             throw new InvalidSchemaDefinitionException();
         }
 
         $this->schemaCollections[$collectionName][$schemaName] = $schema;
     }
-
-    // --
 
     /**
      * Get the documentation of the API
@@ -585,7 +582,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      * @param string $title
      * @param string $documentation
      */
-    public function addDocumentation($title, $documentation)
+    public function addDocumentation($title, $documentation): void
     {
         $this->documentationList[$title] = $documentation;
     }
@@ -606,6 +603,7 @@ class ApiDefinition implements ArrayInstantiationInterface
             'file',
             'array',
             'object',
+            'any',
         ];
     }
 
@@ -614,41 +612,41 @@ class ApiDefinition implements ArrayInstantiationInterface
      *
      * @param string $name Name of type.
      * @param array $definition Definition of type.
+     * @return Type Returns a (best) matched type object.
      *
-     * @return TypeInterface Returns a (best) matched type object.
-     *
-     * @throws \Exception
+     * @throws \InvalidArgumentException
      */
     public static function determineType($name, $definition)
     {
         // check if we can find a more appropriate Type subclass
-        if (is_string($definition)) {
+        if (\is_string($definition)) {
             $definition = ['type' => $definition];
-        } elseif (is_array($definition)) {
-            if (!array_key_exists('type', $definition)) {
+        } elseif (\is_array($definition)) {
+            if (!\array_key_exists('type', $definition)) {
                 $definition['type'] = isset($definition['properties']) ? 'object' : 'string';
             }
         } else {
-            throw new \Exception('Invalid datatype for $definition parameter.');
+            throw new \InvalidArgumentException('Invalid datatype for $definition parameter.');
         }
 
         $type = $definition['type'] ?: 'null';
 
-        if (!in_array($type, ['', 'any'], true)) {
-            if (in_array($type, static::getStraightForwardTypes(), true)) {
-                $className = sprintf(
+        if (!\in_array($type, ['', 'any'], true)) {
+            if (\in_array($type, static::getStraightForwardTypes(), true)) {
+                $className = \sprintf(
                     'Raml\Types\%sType',
                     StringTransformer::convertString($type, StringTransformer::UPPER_CAMEL_CASE)
                 );
+                \assert(\class_exists($className));
 
-                return forward_static_call_array([$className, 'createFromArray'], [$name, $definition]);
+                return \forward_static_call_array([$className, 'createFromArray'], [$name, $definition]);
             }
             // if $type contains a '|' we can safely assume it's a combination of types (union)
-            if (strpos($type, '|') !== false) {
+            if (\mb_strpos($type, '|') !== false) {
                 return UnionType::createFromArray($name, $definition);
             }
             // if $type contains a '[]' it means we have an array with a item restriction
-            if (strpos($type, '[]') !== false) {
+            if (\mb_strpos($type, '[]') !== false) {
                 return ArrayType::createFromArray($name, $definition);
             }
             // no standard type found so this must be a reference to a custom defined type
@@ -661,6 +659,11 @@ class ApiDefinition implements ArrayInstantiationInterface
         return Type::createFromArray($name, $definition);
     }
 
+    /**
+     * @param string $name
+     * @param array $definition
+     * @return TraitDefinition
+     */
     public static function determineTrait($name, $definition)
     {
         return TraitDefinition::createFromArray($name, $definition);
@@ -668,10 +671,8 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add data type
-     *
-     * @param TypeInterface $type
      */
-    public function addType(TypeInterface $type)
+    public function addType(TypeInterface $type): void
     {
         $this->types->add($type);
     }
@@ -688,10 +689,8 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add trait
-     *
-     * @param TraitDefinition $trait
      */
-    public function addTrait(TraitDefinition $trait)
+    public function addTrait(TraitDefinition $trait): void
     {
         $this->traits->add($trait);
     }
@@ -706,8 +705,6 @@ class ApiDefinition implements ArrayInstantiationInterface
         return $this->traits;
     }
 
-    // --
-
     /**
      * Get the resources tree
      *
@@ -720,28 +717,22 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add an additional resource
-     *
-     * @param Resource $resource
      */
-    public function addResource(Resource $resource)
+    public function addResource(Resource $resource): void
     {
         $this->resources[$resource->getUri()] = $resource;
     }
 
     /**
      * Removes Resource from ApiDefinition
-     *
-     * @param Resource $resource
      */
-    public function removeResource(Resource $resource)
+    public function removeResource(Resource $resource): void
     {
         if (!isset($this->resources[$resource->getUri()])) {
             return;
         }
         unset($this->resources[$resource->getUri()]);
     }
-
-    // --
 
     /**
      * Get a security scheme by it's name
@@ -757,10 +748,8 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add an additional security scheme
-     *
-     * @param SecurityScheme $securityScheme
      */
-    public function addSecurityScheme(SecurityScheme $securityScheme)
+    public function addSecurityScheme(SecurityScheme $securityScheme): void
     {
         $this->securitySchemes[$securityScheme->getKey()] = $securityScheme;
     }
@@ -777,15 +766,11 @@ class ApiDefinition implements ArrayInstantiationInterface
 
     /**
      * Add an additional security scheme to the list of schemes the whole API is secured by
-     *
-     * @param SecurityScheme $securityScheme
      */
-    public function addSecuredBy(SecurityScheme $securityScheme)
+    public function addSecuredBy(SecurityScheme $securityScheme): void
     {
         $this->securedBy[$securityScheme->getKey()] = $securityScheme;
     }
-
-    // ---
 
     /**
      * Recursive function that generates a flat array of the entire API Definition
@@ -794,8 +779,7 @@ class ApiDefinition implements ArrayInstantiationInterface
      * GET /songs/{songId} => [api.example.org, /songs/{songId}, GET, [https], Raml\Method]
      *
      * @param Resource[] $resources
-     *
-     * @return array[BasicRoute]
+     * @return BasicRoute[]
      */
     private function getMethodsAsArray(array $resources)
     {
@@ -818,20 +802,16 @@ class ApiDefinition implements ArrayInstantiationInterface
                 );
             }
 
-            $all = array_merge_recursive($all, $this->getMethodsAsArray($resource->getResources()));
+            $all = \array_merge_recursive($all, $this->getMethodsAsArray($resource->getResources()));
         }
 
         return $all;
     }
 
-    private function setProtocolsFromBaseUri()
+    private function setProtocolsFromBaseUri(): void
     {
-        $schema = strtoupper(parse_url($this->baseUri, PHP_URL_SCHEME));
+        $schema = \mb_strtoupper(\parse_url($this->baseUri, PHP_URL_SCHEME));
 
-        if (empty($schema)) {
-            $this->protocols = [self::PROTOCOL_HTTPS, self::PROTOCOL_HTTP];
-        } else {
-            $this->protocols = [$schema];
-        }
+        $this->protocols = empty($schema) ? [self::PROTOCOL_HTTPS, self::PROTOCOL_HTTP] : [$schema];
     }
 }

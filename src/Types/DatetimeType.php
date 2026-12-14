@@ -11,6 +11,11 @@ use Raml\Type;
 class DatetimeType extends Type
 {
     /**
+     * @var string
+     */
+    public const DEFAULT_FORMAT = DATE_RFC3339;
+
+    /**
      * DateTime format to use
      *
      * @var string
@@ -20,22 +25,17 @@ class DatetimeType extends Type
     /**
      * Create a new DatetimeType from an array of data
      *
-     * @param string    $name
-     * @param array     $data
-     *
+     * @param string $name
      * @return DatetimeType
      */
     public static function createFromArray($name, array $data = [])
     {
         $type = parent::createFromArray($name, $data);
-        assert($type instanceof self);
+        \assert($type instanceof self);
 
         foreach ($data as $key => $value) {
-            switch ($key) {
-                case 'format':
-                    $type->setFormat($value);
-
-                    break;
+            if ($key === 'format') {
+                $type->setFormat($value);
             }
         }
 
@@ -45,7 +45,7 @@ class DatetimeType extends Type
     /**
      * Get the value of Format
      *
-     * @return mixed
+     * @return string
      */
     public function getFormat()
     {
@@ -55,7 +55,7 @@ class DatetimeType extends Type
     /**
      * Set the value of Format
      *
-     * @param mixed $format
+     * @param string $format
      *
      * @return self
      */
@@ -66,15 +66,19 @@ class DatetimeType extends Type
         return $this;
     }
 
-    public function validate($value)
+    public function validate($value): void
     {
         parent::validate($value);
 
-        $format = $this->format ?: DATE_RFC3339;
-        $d = DateTime::createFromFormat($format, $value);
+        $format = $this->format ?: self::DEFAULT_FORMAT;
+        $d = \DateTimeImmutable::createFromFormat($format, $value);
 
-        if ($d && $d->format($format) !== $value) {
-            $this->errors[] = TypeValidationError::unexpectedValueType($this->getName(), 'datetime', $value);
+        if (!$d || $d->format($format) !== $value) {
+            $this->errors[] = TypeValidationError::unexpectedValueType(
+                $this->getName(),
+                'datetime with format ' . $this->format,
+                $value
+            );
         }
     }
 }

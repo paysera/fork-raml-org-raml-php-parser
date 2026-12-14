@@ -15,13 +15,6 @@ use Raml\Response;
 class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
 {
     /**
-     * The key of the security scheme
-     *
-     * @var string
-     */
-    private $key;
-
-    /**
      * A list of non default headers (optional)
      *
      * @see http://raml.org/spec.html#headers
@@ -54,16 +47,6 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
     private $bodyList = [];
 
     /**
-     * Create a new security scheme description
-     *
-     * @param string $key
-     */
-    public function __construct($key)
-    {
-        $this->key = $key;
-    }
-
-    /**
      * Create a new SecuritySchemeDescribedBy from an array of data
      *
      * @param string    $key
@@ -82,11 +65,7 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
 
         if (isset($data['body'])) {
             foreach ($data['body'] as $key => $bodyData) {
-                if (in_array($key, \Raml\WebFormBody::$validMediaTypes, true)) {
-                    $body = \Raml\WebFormBody::createFromArray($key, $bodyData);
-                } else {
-                    $body = \Raml\Body::createFromArray($key, $bodyData);
-                }
+                $body = \in_array($key, \Raml\WebFormBody::$validMediaTypes, true) ? \Raml\WebFormBody::createFromArray($key, $bodyData) : \Raml\Body::createFromArray($key, $bodyData);
 
                 $describedBy->addBody($body);
             }
@@ -106,7 +85,7 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
             }
         }
 
-        if (isset($data['responses']) && is_array($data['responses'])) {
+        if (isset($data['responses']) && \is_array($data['responses'])) {
             foreach ($data['responses'] as $responseCode => $response) {
                 $describedBy->addResponse(
                     Response::createFromArray($responseCode, $response ?: [])
@@ -149,10 +128,8 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
 
     /**
      * Add a body
-     *
-     * @param BodyInterface $body
      */
-    public function addBody(BodyInterface $body)
+    public function addBody(BodyInterface $body): void
     {
         $this->bodyList[$body->getMediaType()] = $body;
     }
@@ -169,10 +146,8 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
 
     /**
      * Add a new header
-     *
-     * @param NamedParameter $header
      */
-    public function addHeader(NamedParameter $header)
+    public function addHeader(NamedParameter $header): void
     {
         $this->headers[$header->getKey()] = $header;
     }
@@ -191,10 +166,8 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
 
     /**
      * Add a query parameter
-     *
-     * @param NamedParameter $queryParameter
      */
-    public function addQueryParameter(NamedParameter $queryParameter)
+    public function addQueryParameter(NamedParameter $queryParameter): void
     {
         $this->queryParameters[$queryParameter->getKey()] = $queryParameter;
     }
@@ -220,15 +193,13 @@ class SecuritySchemeDescribedBy implements ArrayInstantiationInterface
      */
     public function getResponse($responseCode)
     {
-        return isset($this->responses[$responseCode]) ? $this->responses[$responseCode] : null;
+        return $this->responses[$responseCode] ?? null;
     }
 
     /**
      * Add a response
-     *
-     * @param Response $response
      */
-    public function addResponse(Response $response)
+    public function addResponse(Response $response): void
     {
         $this->responses[$response->getStatusCode()] = $response;
     }
