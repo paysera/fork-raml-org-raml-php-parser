@@ -15,7 +15,7 @@ class TraitCollection implements \Iterator
      *
      * @var self
      */
-    private static $instance = null;
+    private static $instance;
 
     /**
      * Collection
@@ -32,9 +32,8 @@ class TraitCollection implements \Iterator
     private $position = 0;
 
     /**
-    * prevent initiation from outside, there can be only one!
-    *
-    */
+     * prevent initiation from outside, there can be only one!
+     */
     private function __construct()
     {
         $this->collection = [];
@@ -76,12 +75,12 @@ class TraitCollection implements \Iterator
         return $this->position;
     }
 
-    public function next()
+    public function next(): void
     {
         $this->position++;
     }
 
-    public function rewind()
+    public function rewind(): void
     {
         $this->position = 0;
     }
@@ -99,11 +98,11 @@ class TraitCollection implements \Iterator
      *
      * @param TraitDefinition $traitToAdd Type to add.
      */
-    public function add(TraitDefinition $traitToAdd)
+    public function add(TraitDefinition $traitToAdd): void
     {
-        foreach ($this->collection as $key => $trait) {
+        foreach ($this->collection as $trait) {
             if ($trait === $traitToAdd) {
-                throw new Exception(sprintf('Trait already exists %s', var_export($traitToAdd, true)));
+                throw new Exception(\sprintf('Trait already exists %s', \var_export($traitToAdd, true)));
             }
         }
         $this->collection[] = $traitToAdd;
@@ -116,7 +115,7 @@ class TraitCollection implements \Iterator
      *
      * @throws Exception
      */
-    public function remove(TraitDefinition $traitToRemove)
+    public function remove(TraitDefinition $traitToRemove): void
     {
         foreach ($this->collection as $key => $trait) {
             if ($trait === $traitToRemove) {
@@ -126,7 +125,7 @@ class TraitCollection implements \Iterator
             }
         }
 
-        throw new Exception(sprintf('Cannot remove given trait %s', var_export($traitToRemove, true)));
+        throw new Exception(\sprintf('Cannot remove given trait %s', \var_export($traitToRemove, true)));
     }
 
     /**
@@ -141,9 +140,9 @@ class TraitCollection implements \Iterator
     {
         $variables = [];
         foreach ($this->collection as $trait) {
-            if (is_array($name)) {
-                $variables = reset($name);
-                $name = key($name);
+            if (\is_array($name)) {
+                $variables = \reset($name);
+                $name = \key($name);
             }
             /** @var $trait TraitDefinition */
             if ($trait->getName() === $name) {
@@ -151,7 +150,7 @@ class TraitCollection implements \Iterator
             }
         }
 
-        throw new Exception(sprintf('No trait found for name %s, list: %s', var_export($name, true), var_export($this->collection, true)));
+        throw new Exception(\sprintf('No trait found for name %s, list: %s', \var_export($name, true), \var_export($this->collection, true)));
     }
 
     /**
@@ -171,9 +170,8 @@ class TraitCollection implements \Iterator
 
     /**
      * Clears the TraitCollection of any registered types
-     *
      */
-    public function clear()
+    public function clear(): void
     {
         $this->collection = [];
         $this->position = 0;

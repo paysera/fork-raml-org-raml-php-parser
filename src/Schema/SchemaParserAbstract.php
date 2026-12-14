@@ -18,7 +18,7 @@ abstract class SchemaParserAbstract implements SchemaParserInterface
      * List of compatible content types for this parser
      * - Should be populated with any content types that this parser will support
      *
-     * @var array
+     * @var string[]
      */
     protected $compatibleContentTypes = [];
 
@@ -27,7 +27,7 @@ abstract class SchemaParserAbstract implements SchemaParserInterface
      *
      * @param string $sourceUri
      */
-    public function setSourceUri($sourceUri)
+    public function setSourceUri($sourceUri): void
     {
         $this->sourceUri = $sourceUri;
     }
@@ -36,8 +36,7 @@ abstract class SchemaParserAbstract implements SchemaParserInterface
      * Create a new schema definition from a string
      *
      * @param string $schema
-     *
-     * @return \Raml\Schema\SchemaDefinitionInterface
+     * @return SchemaDefinitionInterface
      */
     abstract public function createSchemaDefinition($schema);
 
@@ -66,9 +65,9 @@ abstract class SchemaParserAbstract implements SchemaParserInterface
      *
      * @param string $contentType
      */
-    public function addCompatibleContentType($contentType)
+    public function addCompatibleContentType($contentType): void
     {
-        if (!in_array($contentType, $this->compatibleContentTypes, true)) {
+        if (!\in_array($contentType, $this->compatibleContentTypes, true)) {
             $this->compatibleContentTypes[] = $contentType;
         }
     }

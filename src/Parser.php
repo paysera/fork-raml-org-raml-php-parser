@@ -52,7 +52,7 @@ class Parser
     /**
      * List of types
      *
-     * @var string
+     * @var TypeInterface[]
      */
     private $types = [];
 
@@ -144,10 +144,8 @@ class Parser
 
     /**
      * Set the parse configuration
-     *
-     * @param ParseConfiguration $config
      */
-    public function setConfiguration(ParseConfiguration $config)
+    public function setConfiguration(ParseConfiguration $config): void
     {
         $this->configuration = $config;
     }
@@ -156,10 +154,8 @@ class Parser
 
     /**
      * Add a new schema parser
-     *
-     * @param SchemaParserInterface $schemaParser
      */
-    public function addSchemaParser(SchemaParserInterface $schemaParser)
+    public function addSchemaParser(SchemaParserInterface $schemaParser): void
     {
         foreach ($schemaParser->getCompatibleContentTypes() as $contentType) {
             $this->schemaParsers[$contentType] = $schemaParser;
@@ -168,20 +164,16 @@ class Parser
 
     /**
      * Add a new type
-     *
-     * @param TypeInterface $type Type to add.
      */
-    public function addType(TypeInterface $type)
+    public function addType(TypeInterface $type): void
     {
         $this->types[$type->getName()] = $type;
     }
 
     /**
      * Add a new security scheme
-     *
-     * @param SecuritySettingsParserInterface $securitySettingsParser
      */
-    public function addSecuritySettingParser(SecuritySettingsParserInterface $securitySettingsParser)
+    public function addSecuritySettingParser(SecuritySettingsParserInterface $securitySettingsParser): void
     {
         foreach ($securitySettingsParser->getCompatibleTypes() as $contentType) {
             $this->securitySettingsParsers[$contentType] = $securitySettingsParser;
@@ -190,10 +182,8 @@ class Parser
 
     /**
      * Add a file loader
-     *
-     * @param FileLoaderInterface $fileLoader
      */
-    public function addFileLoader(FileLoaderInterface $fileLoader)
+    public function addFileLoader(FileLoaderInterface $fileLoader): void
     {
         foreach ($fileLoader->getValidExtensions() as $extension) {
             $this->fileLoaders[$extension] = $fileLoader;
@@ -206,22 +196,21 @@ class Parser
      * Parse a RAML spec from a file
      *
      * @param string $rawFileName
+     * @return ApiDefinition
      *
      * @throws FileNotFoundException
      * @throws RamlParserException
-     *
-     * @return \Raml\ApiDefinition
      */
     public function parse($rawFileName)
     {
-        $fileName = realpath($rawFileName);
+        $fileName = \realpath($rawFileName);
 
-        if (!is_file($fileName)) {
+        if (!\is_file($fileName)) {
             throw new FileNotFoundException($rawFileName);
         }
 
-        $rootDir = dirname($fileName);
-        $ramlString = file_get_contents($fileName);
+        $rootDir = \dirname($fileName);
+        $ramlString = \file_get_contents($fileName);
 
         $ramlData = $this->parseRamlString($ramlString, $rootDir);
 
@@ -233,10 +222,7 @@ class Parser
      *
      * @param string $ramlString
      * @param string $rootDir
-     *
-     * @throws RamlParserException
-     *
-     * @return \Raml\ApiDefinition
+     * @return ApiDefinition
      */
     public function parseFromString($ramlString, $rootDir)
     {
@@ -252,10 +238,9 @@ class Parser
      *
      * @param array $ramlData
      * @param string $rootDir
+     * @return ApiDefinition
      *
      * @throws RamlParserException
-     *
-     * @return \Raml\ApiDefinition
      */
     private function parseRamlData($ramlData, $rootDir)
     {
@@ -279,11 +264,11 @@ class Parser
                 }
             }
             foreach ($ramlData as $key => $value) {
-                if (0 === strpos($key, '/')) {
+                if (0 === \mb_strpos($key, '/')) {
                     if (isset($schemas)) {
                         $value = $this->replaceSchemas($value, $schemas);
                     }
-                    if (is_array($value)) {
+                    if (\is_array($value)) {
                         $value = $this->recurseAndParseSchemas($value, $rootDir);
                     }
                     $ramlData[$key] = $value;
@@ -308,7 +293,7 @@ class Parser
      */
     private function replaceSchemas($array, $schemas)
     {
-        if (!is_array($array)) {
+        if (!\is_array($array)) {
             return $array;
         }
         foreach ($array as $key => $value) {
@@ -327,7 +312,6 @@ class Parser
     /**
      * Recurses though resources and replaces schema strings
      *
-     * @param array $array
      * @param string $rootDir
      *
      * @throws InvalidSchemaFormatException
@@ -336,8 +320,8 @@ class Parser
      */
     private function recurseAndParseSchemas(array $array, $rootDir)
     {
-        foreach ($array as $key => &$value) {
-            if (is_array($value)) {
+        foreach ($array as &$value) {
+            if (\is_array($value)) {
                 if (isset($value['schema'])) {
                     $fileDir = $this->getCachedFilePath($value['schema']);
                     $schema = null;
@@ -373,9 +357,9 @@ class Parser
      */
     private function getCachedFilePath($data)
     {
-        $key = md5($data);
+        $key = \md5($data);
 
-        return array_key_exists($key, $this->cachedFilesPaths) ? $this->cachedFilesPaths[$key] : null;
+        return \array_key_exists($key, $this->cachedFilesPaths) ? $this->cachedFilesPaths[$key] : null;
     }
 
     /**
@@ -390,12 +374,7 @@ class Parser
         $securitySchemes = [];
 
         foreach ($schemesArray as $key => $securitySchemeData) {
-            // Create the default parser.
-            if (isset($this->securitySettingsParsers['*'])) {
-                $parser = $this->securitySettingsParsers['*'];
-            } else {
-                $parser = false;
-            }
+            $parser = $this->securitySettingsParsers['*'] ?? false;
 
             $securitySchemes[$key] = $securitySchemeData;
             $securityScheme = $securitySchemes[$key];
@@ -410,7 +389,7 @@ class Parser
 
             // If we found a parser, create it's settings object.
             if ($parser) {
-                $settings = isset($securityScheme['settings']) ? $securityScheme['settings'] : [];
+                $settings = $securityScheme['settings'] ?? [];
                 $securitySchemes[$key]['settings'] = $parser->createSecuritySettings($settings);
             }
         }
@@ -421,7 +400,6 @@ class Parser
     /**
      * Parse the resource types
      *
-     * @param mixed $ramlData
      *
      * @return array
      */
@@ -429,15 +407,21 @@ class Parser
     {
         if (isset($ramlData['resourceTypes'])) {
             $keyedResourceTypes = [];
-            foreach ($ramlData['resourceTypes'] as $resourceType) {
-                foreach ($resourceType as $k => $t) {
-                    $keyedResourceTypes[$k] = $t;
+
+            foreach ($ramlData['resourceTypes'] as $key => $value) {
+                if ($this->isRaml08($key)) {
+                    foreach ($value as $k => $t) {
+                        $keyedResourceTypes[$k] = $t;
+                    }
+
+                    continue;
                 }
+                $keyedResourceTypes[$key] = $value;
             }
 
             foreach ($ramlData as $key => $value) {
-                if (strpos($key, '/') === 0) {
-                    $name = (isset($value['displayName'])) ? $value['displayName'] : substr($key, 1);
+                if (\mb_strpos($key, '/') === 0) {
+                    $name = (isset($value['displayName'])) ? $value['displayName'] : \mb_substr($key, 1);
                     $ramlData[$key] = $this->replaceTypes($value, $keyedResourceTypes, $key, $name, $key);
                 }
             }
@@ -447,7 +431,15 @@ class Parser
     }
 
     /**
-     * @param array $ramlData
+     * @param string|int $key
+     * @return bool
+     */
+    private function isRaml08($key)
+    {
+        return \is_int($key);
+    }
+
+    /**
      * @param string $rootDir
      * @return array
      */
@@ -461,15 +453,15 @@ class Parser
             $fileName = $import;
             $dir = $rootDir;
 
-            if (filter_var($import, FILTER_VALIDATE_URL) !== false) {
-                $fileName = basename($import);
-                $dir = dirname($import);
+            if (\filter_var($import, FILTER_VALIDATE_URL) !== false) {
+                $fileName = \basename($import);
+                $dir = \dirname($import);
             }
             $library = $this->loadAndParseFile($fileName, $dir);
-            $library = $this->parseLibraries($library, $dir . '/' . dirname($fileName));
+            $library = $this->parseLibraries($library, $dir . '/' . \dirname($fileName));
             foreach ($library as $key => $item) {
                 if (
-                    in_array(
+                    \in_array(
                         $key,
                         [
                             'types',
@@ -494,25 +486,37 @@ class Parser
 
     /**
      * @param string $nameSpace
-     * @param array $definition
      * @return array
      */
     private function addNamespacePrefix($nameSpace, array $definition)
     {
         foreach ($definition as $key => $item) {
-            if (in_array($key, ['type', 'is'], true)) {
-                if (is_array($item)) {
+            if (\in_array($key, ['type', 'is'], true)) {
+                if (\is_array($item)) {
                     foreach ($item as $itemKey => $itemValue) {
-                        if (!in_array($itemValue, ApiDefinition::getStraightForwardTypes(), true)) {
+                        if (!\in_array($itemValue, ApiDefinition::getStraightForwardTypes(), true)) {
                             $definition[$key][$itemKey] = $nameSpace . '.' . $itemValue;
                         }
                     }
                 } else {
-                    if (!in_array($item, ApiDefinition::getStraightForwardTypes(), true)) {
-                        $definition[$key] = $nameSpace . '.' . $item;
+                    if (!$this->isStraightForwardType($item)) {
+                        $definition[$key] = \mb_strpos($item, '|') !== false ? \implode(
+                            '|',
+                            \array_map(
+                                function ($v) use ($nameSpace) {
+                                    $v = \trim($v);
+                                    if ($this->isStraightForwardType($v)) {
+                                        return $v;
+                                    }
+
+                                    return $nameSpace . '.' . $v;
+                                },
+                                \explode('|', $item)
+                            )
+                        ) : $nameSpace . '.' . $item;
                     }
                 }
-            } elseif (is_array($definition[$key])) {
+            } elseif (\is_array($definition[$key])) {
                 $definition[$key] = $this->addNamespacePrefix($nameSpace, $definition[$key]);
             }
         }
@@ -521,9 +525,18 @@ class Parser
     }
 
     /**
+     * @param string $type
+     */
+    private function isStraightForwardType($type): bool
+    {
+        // "string?" is the RAML shorthand for "string | nil"
+        return \in_array(\rtrim($type, '?'), ApiDefinition::getStraightForwardTypes(), true);
+    }
+
+    /**
      * Parse the traits
      *
-     * @param mixed $ramlData
+     * @param array $ramlData
      *
      * @return array
      */
@@ -532,7 +545,7 @@ class Parser
         if (isset($ramlData['traits'])) {
             $keyedTraits = [];
             foreach ($ramlData['traits'] as $key => $trait) {
-                if (is_int($key)) {
+                if (\is_int($key)) {
                     foreach ($trait as $k => $t) {
                         $keyedTraits[$k] = $t;
                     }
@@ -544,8 +557,8 @@ class Parser
             }
 
             foreach ($ramlData as $key => $value) {
-                if (strpos($key, '/') === 0) {
-                    $name = (isset($value['displayName'])) ? $value['displayName'] : substr($key, 1);
+                if (\mb_strpos($key, '/') === 0) {
+                    $name = (isset($value['displayName'])) ? $value['displayName'] : \mb_substr($key, 1);
                     $ramlData[$key] = $this->replaceTraits($value, $keyedTraits, $key, $name);
                 }
             }
@@ -561,23 +574,22 @@ class Parser
      *
      * @param string $ramlString
      * @param string $rootDir
-     *
-     * @throws \Exception
-     *
      * @return array
+     *
+     * @throws \RuntimeException
      */
     private function parseRamlString($ramlString, $rootDir)
     {
         // get the header
-        $header = strtok($ramlString, "\n");
+        $header = \strtok($ramlString, "\n");
 
         $data = $this->parseYaml($ramlString);
 
-        if (!$data) {
-            throw new \Exception('RAML file appears to be empty');
+        if (empty($data)) {
+            throw new \RuntimeException('RAML file appears to be empty');
         }
 
-        if (strpos($header, '#%RAML') === 0) {
+        if (\mb_strpos($header, '#%RAML') === 0) {
             // @todo extract the raml version and do something with it
 
             $data = $this->includeAndParseFiles(
@@ -589,13 +601,10 @@ class Parser
         return $data;
     }
 
-    // ---
-
     /**
      * Convert a yaml string into an array
      *
      * @param string $fileData
-     *
      * @return array
      */
     private function parseYaml($fileData)
@@ -611,61 +620,56 @@ class Parser
      *
      * @param string $fileName
      * @param string $rootDir
-     *
-     * @throws \Exception
-     *
      * @return array
+     *
+     * @throws FileNotFoundException
      */
     private function loadAndParseFile($fileName, $rootDir)
     {
         if (!$this->configuration->isRemoteFileInclusionEnabled()) {
-            $rootDir = realpath($rootDir);
-            $fullPath = realpath($rootDir . '/' . $fileName);
+            $rootDir = \realpath($rootDir);
+            $fullPath = \realpath($rootDir . '/' . $fileName);
 
-            if (is_readable($fullPath) === false) {
+            if (!\is_readable($fullPath)) {
                 throw new FileNotFoundException($fileName);
             }
         } else {
             $fullPath = $rootDir . '/' . $fileName;
-            if (filter_var($fullPath, FILTER_VALIDATE_URL) === false && is_readable($fullPath) === false) {
+            if (!\filter_var($fullPath, FILTER_VALIDATE_URL) && !\is_readable($fullPath)) {
                 throw new FileNotFoundException($fileName);
             }
         }
 
         // Prevent LFI directory traversal attacks
         if (!$this->configuration->isDirectoryTraversalAllowed() &&
-            substr($fullPath, 0, strlen($rootDir)) !== $rootDir
+            \mb_substr($fullPath, 0, \mb_strlen($rootDir)) !== $rootDir
         ) {
             throw new FileNotFoundException($fileName);
         }
 
-        $cacheKey = md5($fullPath);
+        $cacheKey = \md5($fullPath);
 
         // cache based on file name, prevents including/parsing the same file multiple times
         if (isset($this->cachedFiles[$cacheKey])) {
             return $this->cachedFiles[$cacheKey];
         }
 
-        $fileExtension = (pathinfo($fileName, PATHINFO_EXTENSION));
+        $fileExtension = (\pathinfo($fileName, PATHINFO_EXTENSION));
 
-        if (in_array($fileExtension, ['yaml', 'yml', 'raml'], true)) {
-            $rootDir = dirname($rootDir . '/' . $fileName);
+        if (\in_array($fileExtension, ['yaml', 'yml', 'raml'], true)) {
+            $rootDir = \dirname($rootDir . '/' . $fileName);
 
             // RAML and YAML files are always parsed
             $fileData = $this->parseRamlString(
-                file_get_contents($fullPath),
+                \file_get_contents($fullPath),
                 $rootDir
             );
             $fileData = $this->includeAndParseFiles($fileData, $rootDir);
         } else {
-            if (in_array($fileExtension, array_keys($this->fileLoaders), true)) {
-                $loader = $this->fileLoaders[$fileExtension];
-            } else {
-                $loader = $this->fileLoaders['*'];
-            }
+            $loader = \array_key_exists($fileExtension, $this->fileLoaders) ? $this->fileLoaders[$fileExtension] : $this->fileLoaders['*'];
 
             $fileData = $loader->loadFile($fullPath);
-            $this->cachedFilesPaths[md5($fileData)] = $fullPath;
+            $this->cachedFilesPaths[\md5($fileData)] = $fullPath;
         }
 
         // cache before returning
@@ -681,12 +685,11 @@ class Parser
      *
      * @param array|string|TaggedValue $structure
      * @param string $rootDir
-     *
-     * @return array
+     * @return array|string|TaggedValue
      */
     private function includeAndParseFiles($structure, $rootDir)
     {
-        if (is_array($structure)) {
+        if (\is_array($structure)) {
             $result = [];
             foreach ($structure as $key => $structureElement) {
                 $result[$key] = $this->includeAndParseFiles($structureElement, $rootDir);
@@ -699,8 +702,8 @@ class Parser
             return $this->loadAndParseFile($structure->getValue(), $rootDir);
         }
 
-        if (strpos($structure, '!include') === 0) {
-            return $this->loadAndParseFile(str_replace('!include ', '', $structure), $rootDir);
+        if (\mb_strpos($structure, '!include') === 0) {
+            return $this->loadAndParseFile(\str_replace('!include ', '', $structure), $rootDir);
         }
 
         return $structure;
@@ -710,15 +713,13 @@ class Parser
      * Insert the traits into the RAML file
      *
      * @param string|array $raml
-     * @param array $traits
      * @param string $path
      * @param string $name
-     *
-     * @return array
+     * @return array|string
      */
     private function replaceTraits($raml, array $traits, $path, $name)
     {
-        if (!is_array($raml)) {
+        if (!\is_array($raml)) {
             return $raml;
         }
 
@@ -728,9 +729,9 @@ class Parser
             if ($key === 'is') {
                 foreach ($value as $traitName) {
                     $trait = [];
-                    if (is_array($traitName)) {
-                        $traitVariables = current($traitName);
-                        $traitName = key($traitName);
+                    if (\is_array($traitName)) {
+                        $traitVariables = \current($traitName);
+                        $traitName = \key($traitName);
 
                         $traitVariables['resourcePath'] = $path;
                         $traitVariables['resourcePathName'] = $name;
@@ -741,16 +742,16 @@ class Parser
                     }
                     // @todo Refactor as can be resource greedy
                     // @see https://github.com/kalessil/phpinspectionsea/blob/master/docs/performance.md#slow-array-function-used-in-loop
-                    $newArray = array_replace_recursive($newArray, $this->replaceTraits($trait, $traits, $path, $name));
+                    $newArray = \array_replace_recursive($newArray, $this->replaceTraits($trait, $traits, $path, $name));
                 }
                 $newArray['is'] = $value;
             } else {
                 $newValue = $this->replaceTraits($value, $traits, $path, $name);
 
-                if (isset($newArray[$key]) && is_array($newArray[$key])) {
+                if (isset($newArray[$key]) && \is_array($newArray[$key])) {
                     // @todo Refactor as can be resource greedy
                     // @see https://github.com/kalessil/phpinspectionsea/blob/master/docs/performance.md#slow-array-function-used-in-loop
-                    $newArray[$key] = array_replace_recursive($newArray[$key], $newValue);
+                    $newArray[$key] = \array_replace_recursive($newArray[$key], $newValue);
                 } else {
                     $newArray[$key] = $newValue;
                 }
@@ -768,44 +769,40 @@ class Parser
      * @param string $path
      * @param string $name
      * @param string|null $parentKey
-     *
      * @return array
      */
     private function replaceTypes($raml, $types, $path, $name, $parentKey = null)
     {
-        if (strpos($path, '/') !== 0 || !is_array($raml)) {
+        if (\mb_strpos($path, '/') !== 0 || !\is_array($raml)) {
             return $raml;
         }
 
         $newArray = [];
 
         foreach ($raml as $key => $value) {
-            if ($key === 'type' && strpos($parentKey, '/') === 0) {
+            if ($key === 'type' && \mb_strpos($parentKey, '/') === 0) {
                 $type = [];
 
                 $typeVariables = ['resourcePath' => $path, 'resourcePathName' => $name];
 
-                if (is_array($value)) {
-                    $typeVariables = array_merge($typeVariables, current($value));
-                    $typeName = key($value);
+                if (\is_array($value)) {
+                    $typeVariables = \array_merge($typeVariables, \current($value));
+                    $typeName = \key($value);
                     $type = $this->applyVariables($typeVariables, $types[$typeName]);
                 } elseif (isset($types[$value])) {
                     $type = $this->applyVariables($typeVariables, $types[$value]);
                 }
 
-                $newArray = array_replace_recursive($newArray, $this->replaceTypes($type, $types, $path, $name, $key));
+                $newArray = \array_replace_recursive($newArray, $this->replaceTypes($type, $types, $path, $name, $key));
             } else {
                 $newName = $name;
-                if (strpos($key, '/') === 0 && !preg_match('/^\/\{.+\}$/', $key)) {
-                    $newName = (isset($value['displayName'])) ? $value['displayName'] : substr($key, 1);
+                if (\mb_strpos($key, '/') === 0 && !\preg_match('/^\/\{.+\}$/', $key)) {
+                    $newName = (isset($value['displayName'])) ? $value['displayName'] : \mb_substr($key, 1);
                 }
                 $newValue = $this->replaceTypes($value, $types, $path, $newName, $key);
+                $newValue = $this->applyOptionalResourceTypeMethod($key, $newArray, $newValue, $parentKey);
 
-                if (isset($newArray[$key]) && is_array($newArray[$key])) {
-                    $newArray[$key] = array_replace_recursive($newArray[$key], $newValue);
-                } else {
-                    $newArray[$key] = $newValue;
-                }
+                $newArray[$key] = isset($newArray[$key]) && \is_array($newArray[$key]) ? \array_replace_recursive($newArray[$key], $newValue) : $newValue;
             }
         }
 
@@ -815,14 +812,34 @@ class Parser
     /**
      * Add trait/type variables
      *
-     * @param array $values
-     * @param array $trait
-     *
      * @return array
      */
     private function applyVariables(array $values, array $trait)
     {
         return TraitParserHelper::applyVariables($values, $trait);
+    }
+
+    /**
+     * Apply optional HTTP method from resource type
+     *
+     * @param string|mixed $key
+     * @param array $source
+     * @param string|array $value
+     * @param string|null $parentKey
+     * @return string|array
+     */
+    private function applyOptionalResourceTypeMethod($key, $source, $value, $parentKey = null)
+    {
+        $optionalKey = $key . '?';
+        if (
+            \mb_strpos($parentKey, '/') === 0
+            && \in_array(\mb_strtoupper($key), Method::$validMethods, true)
+            && isset($source[$optionalKey])
+        ) {
+            $value = \is_array($value) ? \array_replace_recursive($source[$optionalKey], $value) : $source[$optionalKey];
+        }
+
+        return $value;
     }
 
     public function getIncludedFiles()

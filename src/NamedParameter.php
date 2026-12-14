@@ -11,41 +11,151 @@ use Raml\Exception\ValidationException;
 class NamedParameter implements ArrayInstantiationInterface
 {
     // Type constants
-    const TYPE_STRING = 'string';
-    const TYPE_NUMBER = 'number';
-    const TYPE_INTEGER = 'integer';
-    const TYPE_DATE = 'date';
-    const TYPE_BOOLEAN = 'boolean';
-    const TYPE_FILE = 'file';
-    const TYPE_ARRAY = 'array';
+
+    /**
+     * @var string
+     */
+    public const TYPE_ANY = 'any';
+
+    /**
+     * @var string
+     */
+    public const TYPE_STRING = 'string';
+
+    /**
+     * @var string
+     */
+    public const TYPE_NUMBER = 'number';
+
+    /**
+     * @var string
+     */
+    public const TYPE_INTEGER = 'integer';
+
+    /**
+     * @var string
+     */
+    public const TYPE_DATE = 'date';
+
+    /**
+     * @var string
+     */
+    public const TYPE_BOOLEAN = 'boolean';
+
+    /**
+     * @var string
+     */
+    public const TYPE_FILE = 'file';
+
+    /**
+     * @var string
+     */
+    public const TYPE_DATE_ONLY = 'date-only';
+
+    /**
+     * @var string
+     */
+    public const TYPE_TIME_ONLY = 'time-only';
+
+    /**
+     * @var string
+     */
+    public const TYPE_DATETIME_ONLY = 'datetime-only';
+
+    /**
+     * @var string
+     */
+    public const TYPE_DATETIME = 'datetime';
+
+    /**
+     * @var string
+     */
+    public const TYPE_ARRAY = 'array';
 
     // Validation exception codes
-    const VAL_NOTBOOLEAN = 1;
-    const VAL_NOTDATE = 2;
-    const VAL_NOTSTRING = 3;
-    const VAL_NOTINT = 4;
-    const VAL_NOTNUMBER = 5;
-    const VAL_NOTFILE = 6; // Unused
-    const VAL_ISREQUIRED = 7;
-    const VAL_TOOSHORT = 8;
-    const VAL_TOOLONG = 9;
-    const VAL_NUMLESSTHAN = 10;
-    const VAL_GREATERTHAN = 11;
-    const VAL_PATTERNFAIL = 12;
-    const VAL_NOTENUMVALUE = 13;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTBOOLEAN = 1;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTDATE = 2;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTSTRING = 3;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTINT = 4;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTNUMBER = 5;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTFILE = 6; // Unused
+
+    /**
+     * @var int
+     */
+    public const VAL_ISREQUIRED = 7;
+
+    /**
+     * @var int
+     */
+    public const VAL_TOOSHORT = 8;
+
+    /**
+     * @var int
+     */
+    public const VAL_TOOLONG = 9;
+
+    /**
+     * @var int
+     */
+    public const VAL_NUMLESSTHAN = 10;
+
+    /**
+     * @var int
+     */
+    public const VAL_GREATERTHAN = 11;
+
+    /**
+     * @var int
+     */
+    public const VAL_PATTERNFAIL = 12;
+
+    /**
+     * @var int
+     */
+    public const VAL_NOTENUMVALUE = 13;
 
     /**
      * Valid types
      *
-     * @var array
+     * @var string[]
      */
     protected $validTypes = [
+        self::TYPE_ANY,
         self::TYPE_STRING,
         self::TYPE_NUMBER,
         self::TYPE_INTEGER,
         self::TYPE_DATE,
         self::TYPE_BOOLEAN,
         self::TYPE_FILE,
+        self::TYPE_DATETIME_ONLY,
+        self::TYPE_DATE_ONLY,
+        self::TYPE_TIME_ONLY,
+        self::TYPE_DATETIME,
         self::TYPE_ARRAY,
     ];
 
@@ -82,7 +192,6 @@ class NamedParameter implements ArrayInstantiationInterface
      * @var string
      */
     private $type = self::TYPE_STRING;
-
 
     /**
      * List of valid values for the parameter (optional)
@@ -147,7 +256,6 @@ class NamedParameter implements ArrayInstantiationInterface
      */
     private $examples;
 
-
     /**
      * Whether the parameter can be used multiple times (default: false)
      *
@@ -170,17 +278,22 @@ class NamedParameter implements ArrayInstantiationInterface
      * A default value used by the server if not provided
      *
      * @see http://raml.org/spec.html#default
-     *
-     * @var mixed
      */
     private $default;
+
+    /**
+     * DateTime format (for datetime type only)
+     *
+     * @var string
+     */
+    private $format;
 
     // ---
 
     /**
      * Create a new Query Parameter
      *
-     * @param string  $key
+     * @param string $key
      */
     public function __construct($key)
     {
@@ -207,7 +320,7 @@ class NamedParameter implements ArrayInstantiationInterface
      * [
      *  displayName:        ?string
      *  description:        ?string
-     *  type:               ?["string","number","integer","date","boolean","file"]
+     *  type:               ?["string","number","integer","date","boolean","file", ...]
      *  enum:               ?array
      *  pattern:            ?string
      *  validationPattern:  ?string
@@ -220,6 +333,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *  repeat:             ?boolean
      *  required:           ?boolean
      *  default:            ?string
+     *  format:             ?string
      * ]
      *
      * @throws \Exception
@@ -291,10 +405,14 @@ class NamedParameter implements ArrayInstantiationInterface
 
         if (isset($data['default'])) {
             if ($namedParameter->getType() === self::TYPE_DATE) {
-                $namedParameter->setDefault(\DateTime::createFromFormat('D, d M Y H:i:s T', $data['default']));
+                $namedParameter->setDefault(\DateTimeImmutable::createFromFormat('D, d M Y H:i:s T', $data['default']));
             } else {
                 $namedParameter->setDefault($data['default']);
             }
+        }
+
+        if (isset($data['format'])) {
+            $namedParameter->setFormat($data['format']);
         }
 
         return $namedParameter;
@@ -317,7 +435,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param string $displayName
      */
-    public function setDisplayName($displayName)
+    public function setDisplayName($displayName): void
     {
         $this->displayName = $displayName;
     }
@@ -339,7 +457,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param string $description
      */
-    public function setDescription($description)
+    public function setDescription($description): void
     {
         $this->description = $description;
     }
@@ -363,9 +481,9 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @throws \Exception
      */
-    public function setType($type = 'string')
+    public function setType($type = 'string'): void
     {
-        if (!in_array($type, $this->validTypes, true)) {
+        if (!\in_array($type, $this->validTypes, true)) {
             throw new InvalidQueryParameterTypeException($type, $this->validTypes);
         }
 
@@ -386,10 +504,8 @@ class NamedParameter implements ArrayInstantiationInterface
 
     /**
      * Set the allowed values
-     *
-     * @param array $enum
      */
-    public function setEnum(array $enum)
+    public function setEnum(array $enum): void
     {
         $this->enum = $enum;
     }
@@ -411,7 +527,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param string $validationPattern
      */
-    public function setValidationPattern($validationPattern)
+    public function setValidationPattern($validationPattern): void
     {
         $this->validationPattern = $validationPattern;
     }
@@ -435,7 +551,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @throws \Exception
      */
-    public function setMinLength($minLength)
+    public function setMinLength($minLength): void
     {
         if ($this->type !== self::TYPE_STRING) {
             throw new \Exception('minLength can only be set on type "string"');
@@ -463,7 +579,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @throws \Exception
      */
-    public function setMaxLength($maxLength)
+    public function setMaxLength($maxLength): void
     {
         if ($this->type !== self::TYPE_STRING) {
             throw new \Exception('maxLength can only be set on type "string"');
@@ -489,12 +605,12 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param int $minimum
      *
-     * @throws \Exception
+     * @throws \InvalidArgumentException
      */
-    public function setMinimum($minimum)
+    public function setMinimum($minimum): void
     {
-        if (!in_array($this->type, [self::TYPE_INTEGER, self::TYPE_NUMBER], true)) {
-            throw new \Exception('minimum can only be set on type "integer" or "number');
+        if (!\in_array($this->type, [self::TYPE_INTEGER, self::TYPE_NUMBER], true)) {
+            throw new \InvalidArgumentException('minimum can only be set on type "integer" or "number');
         }
 
         $this->minimum = (int) $minimum;
@@ -517,12 +633,12 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param int $maximum
      *
-     * @throws \Exception
+     * @throws \InvalidArgumentException
      */
-    public function setMaximum($maximum)
+    public function setMaximum($maximum): void
     {
-        if (!in_array($this->type, [self::TYPE_INTEGER, self::TYPE_NUMBER], true)) {
-            throw new \Exception('maximum can only be set on type "integer" or "number');
+        if (!\in_array($this->type, [self::TYPE_INTEGER, self::TYPE_NUMBER], true)) {
+            throw new \InvalidArgumentException('maximum can only be set on type "integer" or "number');
         }
 
         $this->maximum = (int) $maximum;
@@ -535,11 +651,11 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param int $position
      *
-     * @return string
+     * @return string|null
      */
     public function getExample($position = 0)
     {
-        return $this->examples[$position];
+        return $this->examples[$position] ?? null;
     }
 
     /**
@@ -557,7 +673,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param string $example
      */
-    public function addExample($example)
+    public function addExample($example): void
     {
         $this->examples[] = $example;
     }
@@ -579,7 +695,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param bool $repeat
      */
-    public function setRepeat($repeat)
+    public function setRepeat($repeat): void
     {
         $this->repeat = (bool) $repeat;
     }
@@ -601,7 +717,7 @@ class NamedParameter implements ArrayInstantiationInterface
      *
      * @param bool $required
      */
-    public function setRequired($required)
+    public function setRequired($required): void
     {
         $this->required = (bool) $required;
     }
@@ -610,8 +726,6 @@ class NamedParameter implements ArrayInstantiationInterface
 
     /**
      * Return the default
-     *
-     * @return mixed
      */
     public function getDefault()
     {
@@ -619,47 +733,62 @@ class NamedParameter implements ArrayInstantiationInterface
     }
 
     /**
+     * @return string
+     */
+    public function getFormat()
+    {
+        return $this->format;
+    }
+
+    /**
+     * @param string $format
+     */
+    public function setFormat($format): void
+    {
+        $this->format = $format;
+    }
+
+    /**
      * Set the default
      *
-     * @param mixed $default
      *
-     * @throws \Exception
+     * @throws \InvalidArgumentException
      */
-    public function setDefault($default)
+    public function setDefault($default): void
     {
         switch ($this->type) {
             case self::TYPE_STRING:
-                if (!is_string($default)) {
-                    throw new \Exception('Default parameter is not a string');
+                if (!\is_string($default)) {
+                    throw new \InvalidArgumentException('Default parameter is not a string');
                 }
 
                 break;
             case self::TYPE_NUMBER:
-                if (!is_numeric($default)) {
-                    throw new \Exception('Default parameter is not a number');
+                if (!\is_numeric($default)) {
+                    throw new \InvalidArgumentException('Default parameter is not a number');
                 }
 
                 break;
             case self::TYPE_INTEGER:
-                if (!is_numeric($default) || (int) $default != $default) {
-                    throw new \Exception('Default parameter is not an integer');
+                if (!\is_numeric($default) || (int) $default != $default) {
+                    throw new \InvalidArgumentException('Default parameter is not an integer');
                 }
 
                 break;
             case self::TYPE_DATE:
-                if (!$default instanceof \DateTime) {
-                    throw new \Exception('Default parameter is not a dateTime object');
+                if (!$default instanceof \DateTimeImmutable) {
+                    throw new \InvalidArgumentException('Default parameter is not a dateTime object');
                 }
 
                 break;
             case self::TYPE_BOOLEAN:
-                if (!is_bool($default)) {
-                    throw new \Exception('Default parameter is not a boolean');
+                if (!\is_bool($default)) {
+                    throw new \InvalidArgumentException('Default parameter is not a boolean');
                 }
 
                 break;
             case self::TYPE_FILE:
-                throw new \Exception('A default value cannot be set for a file');
+                throw new \InvalidArgumentException('A default value cannot be set for a file');
 
                 break;
         }
@@ -668,19 +797,18 @@ class NamedParameter implements ArrayInstantiationInterface
     }
 
     /**
-     * Validate a paramater via RAML specifications
+     * Validate a parameter via RAML specifications
      *
-     * @param mixed $param The value of the paramater to validate
-     * @throws \Exception The code corresponds to the error that occured.
+     * @param mixed $param The value of the parameter to validate
+     * @throws ValidationException The code corresponds to the error that occurred.
      */
-    public function validate($param)
+    public function validate($param): void
     {
         /*
          * If we don't have a value to validate, check if it's required.
-         *
          * @link http://raml.org/spec.html#required
          */
-        if (in_array($param, [null, ''], true)) {
+        if (\in_array($param, [null, ''], true)) {
             if ($this->isRequired()) {
                 throw new ValidationException($this->getKey() . ' is required', static::VAL_ISREQUIRED);
             }
@@ -692,24 +820,24 @@ class NamedParameter implements ArrayInstantiationInterface
             case static::TYPE_BOOLEAN:
 
                 // Must be boolean
-                if (!is_bool($param)) {
+                if (!\is_bool($param)) {
                     throw new ValidationException($this->getKey() . ' is not boolean', static::VAL_NOTBOOLEAN);
                 }
 
                 break;
-
             case static::TYPE_DATE:
 
                 // Must be a valid date
-                if (\DateTime::createFromFormat('D, d M Y H:i:s T', $param) === false) {
+                if (!\DateTimeImmutable::createFromFormat('D, d M Y H:i:s T', $param)) {
                     throw new ValidationException($this->getKey() . ' is not a valid date', static::VAL_NOTDATE);
                 }
 
                 // no break
+
             case static::TYPE_STRING:
 
                 // Must be a string
-                if (!is_string($param)) {
+                if (!\is_string($param)) {
                     throw new ValidationException($this->getKey() . ' is not a string', static::VAL_NOTSTRING);
                 }
 
@@ -719,7 +847,7 @@ class NamedParameter implements ArrayInstantiationInterface
                  * @link http://raml.org/spec.html#minlength
                  */
                 $minLength = $this->getMinLength();
-                if (!empty($minLength) && strlen($param) < $minLength) {
+                if (!empty($minLength) && \mb_strlen($param) < $minLength) {
                     throw new ValidationException(
                         $this->getKey() . ' must be at least ' . $minLength . ' characters long',
                         static::VAL_TOOSHORT
@@ -732,7 +860,7 @@ class NamedParameter implements ArrayInstantiationInterface
                  * @link http://raml.org/spec.html#maxlength
                  */
                 $maxLength = $this->getMaxLength();
-                if (!empty($maxLength) && strlen($param) > $maxLength) {
+                if (!empty($maxLength) && \mb_strlen($param) > $maxLength) {
                     throw new ValidationException(
                         $this->getKey() . ' must be no more than ' . $maxLength . ' characters long',
                         static::VAL_TOOLONG
@@ -740,7 +868,6 @@ class NamedParameter implements ArrayInstantiationInterface
                 }
 
                 break;
-
             case static::TYPE_INTEGER:
 
                 /*
@@ -748,7 +875,7 @@ class NamedParameter implements ArrayInstantiationInterface
                  *
                  * @link http://raml.org/spec.html#type
                  */
-                if (!is_int($param)) {
+                if (!\is_int($param)) {
                     throw new ValidationException($this->getKey() . ' is not an integer', static::VAL_NOTINT);
                 }
                 // no break
@@ -760,7 +887,7 @@ class NamedParameter implements ArrayInstantiationInterface
                  *
                  * @link http://raml.org/spec.html#type
                  */
-                if (!is_numeric($param)) {
+                if (!\is_numeric($param)) {
                     throw new ValidationException($this->getKey() . ' is not a number', static::VAL_NOTNUMBER);
                 }
 
@@ -791,13 +918,27 @@ class NamedParameter implements ArrayInstantiationInterface
                 }
 
                 break;
-
             case static::TYPE_FILE:
-
                 // File type cannot be reliably validated based on its type alone.
 
                 break;
+            case static::TYPE_TIME_ONLY:
+            case static::TYPE_DATE_ONLY:
+            case static::TYPE_DATETIME_ONLY:
+            case static::TYPE_DATETIME:
+                $typeObject = ApiDefinition::determineType(
+                    $this->key,
+                    [
+                        'type' => $this->getType(),
+                        'format' => $this->getFormat(),
+                    ]
+                );
+                $typeObject->validate($param);
+                if (!$typeObject->isValid()) {
+                    throw new ValidationException($typeObject->getErrors()[0]);
+                }
 
+                break;
         }
 
         /**
@@ -807,7 +948,7 @@ class NamedParameter implements ArrayInstantiationInterface
          */
         $validationPattern = $this->getValidationPattern();
         if (!empty($validationPattern) &&
-            preg_match('|' . $validationPattern . '|', $param) !== 1
+            \preg_match('|' . $validationPattern . '|', $param) !== 1
         ) {
             throw new ValidationException(
                 $this->getKey() . ' does not match the specified pattern',
@@ -824,9 +965,9 @@ class NamedParameter implements ArrayInstantiationInterface
          *
          * @link http://raml.org/spec.html#enum
          */
-        if (is_array($enum = $this->getEnum()) && !in_array($param, $enum, true)) {
+        if (\is_array($enum = $this->getEnum()) && !\in_array($param, $enum, true)) {
             throw new ValidationException(
-                $this->getKey() . ' must be one of the following: ' . implode(', ', $enum),
+                $this->getKey() . ' must be one of the following: ' . \implode(', ', $enum),
                 static::VAL_NOTENUMVALUE
             );
         }
@@ -842,7 +983,7 @@ class NamedParameter implements ArrayInstantiationInterface
         if ($this->validationPattern) {
             $pattern = $this->validationPattern;
         } elseif ($enum = $this->getEnum()) {
-            $pattern = '^(' . implode('|', array_map('preg_quote', $enum)) . ')$';
+            $pattern = '^(' . \implode('|', \array_map('preg_quote', $enum)) . ')$';
         } else {
             switch ($this->getType()) {
                 case self::TYPE_NUMBER:
@@ -855,8 +996,7 @@ class NamedParameter implements ArrayInstantiationInterface
 
                     break;
                 case self::TYPE_DATE:
-                    // @see https://snipt.net/DamienGarrido/
-                    //          http-date-regular-expression-validation-rfc-1123rfc-850asctime-f64e6aa3/
+                    // @see https://snipt.net/DamienGarrido/http-date-regular-expression-validation-rfc-1123rfc-850asctime-f64e6aa3/
                     $pattern = '^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?:[0-2][0-9]|3[01]) ' .
                         '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} ' .
                         '(?:[01][0-9]|2[0-3]):[012345][0-9]:[012345][0-9] ' .
@@ -876,11 +1016,7 @@ class NamedParameter implements ArrayInstantiationInterface
 
                     break;
                 case self::TYPE_STRING:
-                    if ($this->getMinLength() || $this->getMaxLength()) {
-                        $pattern = '((?!\/).){' . $this->getMinLength() . ',' . $this->getMaxLength() . '}';
-                    } else {
-                        $pattern = '([^/]+)';
-                    }
+                    $pattern = $this->getMinLength() || $this->getMaxLength() ? '((?!\/).){' . $this->getMinLength() . ',' . $this->getMaxLength() . '}' : '([^/]+)';
 
                     break;
                 default:
