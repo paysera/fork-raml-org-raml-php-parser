@@ -1,0 +1,12 @@
+#%RAML 1.0 Library
+types:
+  Other:
+    type: object
+  Item:
+    type: object
+    properties:
+      scalar: { type: string }
+      scalarUnion: { type: string | nil }
+      scalarShorthand: { type: string? }
+      referenceUnion: { type: Other | nil }
+      referenceShorthand: { type: Other? }

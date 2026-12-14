@@ -499,13 +499,13 @@ class Parser
                         }
                     }
                 } else {
-                    if (!\in_array($item, ApiDefinition::getStraightForwardTypes(), true)) {
+                    if (!$this->isStraightForwardType($item)) {
                         $definition[$key] = \mb_strpos($item, '|') !== false ? \implode(
                             '|',
                             \array_map(
-                                static function ($v) use ($nameSpace) {
+                                function ($v) use ($nameSpace) {
                                     $v = \trim($v);
-                                    if (\in_array($v, ApiDefinition::getStraightForwardTypes(), true)) {
+                                    if ($this->isStraightForwardType($v)) {
                                         return $v;
                                     }
 
@@ -522,6 +522,15 @@ class Parser
         }
 
         return $definition;
+    }
+
+    /**
+     * @param string $type
+     */
+    private function isStraightForwardType($type): bool
+    {
+        // "string?" is the RAML shorthand for "string | nil"
+        return \in_array(\rtrim($type, '?'), ApiDefinition::getStraightForwardTypes(), true);
     }
 
     /**

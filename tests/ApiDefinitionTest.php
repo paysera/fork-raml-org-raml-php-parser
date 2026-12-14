@@ -176,6 +176,25 @@ class ApiDefinitionTest extends TestCase
     /**
      * @test
      */
+    public function shouldPrefixOnlyLibraryTypesInNullableDeclarations(): void
+    {
+        $api = $this->buildParser()->parse(__DIR__ . '/fixture/library-nullable/api.raml');
+        $definition = $api->getTypes()->getTypeByName('Library.Item')->getDefinition();
+
+        $this->assertSame([
+            'scalar' => 'string',
+            'scalarUnion' => 'string|nil',
+            'scalarShorthand' => 'string?',
+            'referenceUnion' => 'Library.Other|nil',
+            'referenceShorthand' => 'Library.Other?',
+        ], \array_map(static function (array $property): string {
+            return $property['type'];
+        }, $definition['properties']));
+    }
+
+    /**
+     * @test
+     */
     public function shouldParseTypesToSubTypes(): void
     {
         $api = $this->buildParser()->parse(__DIR__ . '/fixture/raml-1.0/types.raml');
